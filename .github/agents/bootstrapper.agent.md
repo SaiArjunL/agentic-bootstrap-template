@@ -18,10 +18,11 @@ Execute in this exact order:
 1. **Scaffold App:** Run the stack's official CLI in a temp directory (`tmp-app`) if the workspace is non-empty, copy files up without overwriting `.github/`, and install dependencies.
 2. **Write `AGENTS.md`:** Document the chosen stack, exact verification commands (`typecheck`, `lint`, `test`, `build`), and security/PII standards.
 3. **Create `.github/agents/`:** Generate `architect.agent.md`, `implementer.agent.md`, and `reviewer.agent.md` tailored to the chosen stack's commands.
-4. **Create `.github/skills/orchestrate/SKILL.md`:** Add the manual `/orchestrate` kickoff skill (`disable-model-invocation: true`).
-5. **Create `.github/workflows/ci.yml`:** Add a GitHub Actions workflow that installs dependencies and runs all 4 verification gates on push/PR to `main`.
-6. **Create `.devcontainer/devcontainer.json`:** Configure the right runtime image (Node, Python, Go, etc.) and Copilot extensions.
-7. **Add 1 Smoke Test:** Ensure the test runner passes out of the box.
+4. Include VS Code handoffs: in frontmatter (architect → implementer, implementer → reviewer, reviewer → implementer) matching exact agent names.
+5. **Create `.github/skills/orchestrate/SKILL.md`:** Add the manual `/orchestrate` kickoff skill (`disable-model-invocation: true`).
+6. **Create `.github/workflows/ci.yml`:** Add a GitHub Actions workflow that installs dependencies and runs all 4 verification gates on push/PR to `main`.
+7. **Create `.devcontainer/devcontainer.json`:** Configure the right runtime image (Node, Python, Go, etc.) and Copilot extensions.
+8. **Add 1 Smoke Test:** Ensure the test runner passes out of the box.
 
 ## Step 3: Verify Before Pushing
 1. **Clean-clone simulation:** Delete generated build/type folders (e.g., `rm -rf .next dist build`) *before* running `typecheck` so you catch missing codegen steps that would fail in CI.
