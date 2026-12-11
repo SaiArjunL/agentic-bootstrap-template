@@ -1,5 +1,3 @@
-mkdir -p .github/agents
-cat << 'EOF' > .github/agents/bootstrapper.agent.md
 ---
 name: "bootstrapper"
 description: "Scaffolds a complete agentic repository for any requested tech stack, wires CI gates and custom agents, verifies builds, and pushes to GitHub."
@@ -34,4 +32,3 @@ Run all verification commands in the terminal (e.g., `typecheck`, `lint`, `test`
 1. Remove any broken `.git/hooks/pre-push` LFS hook if Git LFS is not installed.
 2. Run `git add . && git commit -m "chore: bootstrap agentic starter for <stack>" && git push origin main`.
 3. Report the created files, verification outputs, and next steps (e.g., connecting Vercel/Railway).
-EOF
