@@ -24,9 +24,11 @@ Execute in this exact order:
 7. **Add 1 Smoke Test:** Ensure the test runner passes out of the box.
 
 ## Step 3: Verify Before Pushing
-Run all verification commands in the terminal (e.g., `typecheck`, `lint`, `test`, `build`).
-- Fix any dependency conflicts, missing typegen steps, or linter config issues automatically.
-- **Never push** until every single gate passes locally.
+1. **Clean-clone simulation:** Delete generated build/type folders (e.g., `rm -rf .next dist build`) *before* running `typecheck` so you catch missing codegen steps that would fail in CI.
+   - For Next.js projects, always configure `"typecheck": "next typegen && tsc --noEmit"` and `"lint": "eslint"` (never `next lint`).
+2. Run all verification commands in the terminal (`typecheck`, `lint`, `test`, `build`).
+3. Fix any dependency conflicts, missing typegen steps, or linter config issues automatically.
+4. **Never push** until every single gate passes on a clean state.
 
 ## Step 4: Commit & Push
 1. Remove any broken `.git/hooks/pre-push` LFS hook if Git LFS is not installed.
