@@ -1,6 +1,6 @@
 ---
 name: "bootstrapper"
-description: "Bootstraps greenfield or existing (brownfield) repositories with a 3-tier project context hierarchy, internal learning memory, CI gates, and 4 strict handoff-wired agents."
+description: "Bootstraps greenfield or existing (brownfield) repositories with a 3-tier project context hierarchy, internal learning memory, CI gates, and 5 strict handoff-wired agents."
 tools: ['read', 'search', 'edit', 'execute']
 ---
 
@@ -24,17 +24,17 @@ Execute in this exact order:
 1. **Install Missing Tools (Greenfield or Brownfield):** If the required package manager or runtime tool (`uv`, `pnpm`, `bun`) is not on `$PATH`, install it in the container first and configure the matching setup action in `.github/workflows/ci.yml`.
 2. **Scaffold App (Greenfield ONLY):** Run the stack's official CLI in a temp directory (`tmp-app`) if the workspace is non-empty, copy files up without overwriting `.github/`, and install dependencies.
 3. **Create Tier 1 Context — `AGENTS.md` (Keep under 150 lines):**
-   - Document the tech stack, high-level directory map, exact verification commands (`typecheck`, `lint`, `test`, `build`), non-negotiable security/PII rules, and pointers to `docs/architecture.md`, `docs/domain.md`, and `LEARNINGS.md`.
+   - Document the tech stack, high-level directory map, exact verification commands (`typecheck`, `lint`, `test`, `build`), local dev/start command & port, non-negotiable security/PII rules, and pointers to `docs/architecture.md`, `docs/domain.md`, and `LEARNINGS.md`.
 4. **Create Tier 2 Context — `docs/architecture.md` & `docs/domain.md`:**
    - `docs/architecture.md`: Core modules, server/client boundaries, data flow, auth model, external integrations, and key invariants (inferred from the codebase in Brownfield mode, or initialized cleanly in Greenfield mode).
    - `docs/domain.md`: Core business entities, terminology, and critical business rules.
 5. **Create Tier 3 Context — `.github/instructions/`:**
    - Create path-scoped instruction files with YAML `applyTo:` frontmatter where relevant to the stack (e.g., `.github/instructions/api.instructions.md` for API validation/error contracts, or `db.instructions.md` for schema/migration rules).
 6. **Create `LEARNINGS.md`:**
-   - Initialize `LEARNINGS.md` in the repo root (if not present) with a header instructing agents to read it before planning, coding, or reviewing, and an `## Entries` section using this concise 2-line format:
-     - `- **[YYYY-MM-DD | Reviewer / <Area>]** <What went wrong>.`
+   - Initialize `LEARNINGS.md` in the repo root (if not present) with a header instructing agents to read it before planning, coding, reviewing, or running QA, and an `## Entries` section using this concise 2-line format:
+     - `- **[YYYY-MM-DD | Reviewer/QA / <Area>]** <What went wrong>.`
      - `  - **Fix / Rule:** <How to prevent it going forward>.`
-7. **Create `.github/agents/`:** Generate `architect.agent.md`, `implementer.agent.md`, `reviewer.agent.md`, and `devops.agent.md` tailored to the stack's commands, enforcing these strict rules and exact `handoffs:` frontmatter (`send: true` for 1-click auto-switch & auto-send, with `agent:`, `prompt:`, and `send:` aligned directly under `label:`):
+7. **Create `.github/agents/`:** Generate `architect.agent.md`, `implementer.agent.md`, `reviewer.agent.md`, `qa.agent.md`, and `devops.agent.md` tailored to the stack's commands, enforcing these strict rules and exact `handoffs:` frontmatter (`send: true` for 1-click auto-switch & auto-send, with `agent:`, `prompt:`, and `send:` aligned directly under `label:`):
 
    - **`architect.agent.md` (Planning Only):**
      - `tools: ['read', 'search', 'edit']`
@@ -46,9 +46,9 @@ Execute in this exact order:
      - `tools: ['read', 'search', 'edit', 'execute']`
      - **Strict Rule:**
        1. Read `AGENTS.md`, `specs/plan.md`, and `LEARNINGS.md` before writing any code.
-       2. Check `specs/plan.md` (or `reviewer` feedback) for any ambiguities. If doubts exist, ask concise clarifying questions in chat and wait for the user's reply before editing files.
-       3. Implement strictly against `specs/plan.md` (or the reviewer's requested fixes).
-       4. **Automatic Internal Learning:** Whenever you fix a bug flagged by `reviewer` or resolve a verification/CI gate failure, automatically append a concise 2-line entry to `LEARNINGS.md` explaining the root cause and prevention rule (and promote broad, recurring rules to `AGENTS.md`).
+       2. Check `specs/plan.md` (or `reviewer` / `qa` feedback) for any ambiguities. If doubts exist, ask concise clarifying questions in chat and wait for the user's reply before editing files.
+       3. Implement strictly against `specs/plan.md` (or the requested fixes).
+       4. **Automatic Internal Learning:** Whenever you fix a bug flagged by `reviewer` or `qa`, or resolve a verification/CI gate failure, automatically append a concise 2-line entry to `LEARNINGS.md` explaining the root cause and prevention rule (and promote broad, recurring rules to `AGENTS.md`).
        5. Run all 4 verification gates (`typecheck`, `lint`, `test`, `build`) and fix any failures.
        6. NEVER run `git commit` or `git push`.
        7. After EVERY implementation or fix pass, ALWAYS stop and direct the user to trigger the `reviewer` handoff (never skip review, even after small fixes).
@@ -59,10 +59,24 @@ Execute in this exact order:
      - `tools: ['read', 'search']` (strictly read-only—NEVER edit files).
      - **Strict Rule:** Read `AGENTS.md`, `specs/plan.md`, and `LEARNINGS.md` first. Audit the implementation for correctness, regressions against previously logged learnings, edge cases, security/PII leaks, and test coverage. End every review with an explicit verdict:
        - **`VERDICT: CHANGES_REQUESTED`** — list required fixes clearly and direct the user to trigger the `implementer` handoff.
-       - **`VERDICT: APPROVED`** — confirm zero blocking issues and direct the user to trigger the `devops` handoff.
+       - **`VERDICT: APPROVED`** — confirm zero blocking issues and direct the user to trigger the `qa` handoff.
      - `handoffs:`
        - `label: "Send Fixes to Implementer"` → `agent: "implementer"`, `prompt: "Fix all Critical and Important issues flagged in the review above, log each root cause and prevention rule in LEARNINGS.md, update tests, re-run all 4 verification gates, and hand back to reviewer."`, `send: true`
-       - `label: "Approve & Ship with DevOps"` → `agent: "devops"`, `prompt: "The review is APPROVED. Run final clean-state verification, commit with a Conventional Commit message, and push to GitHub."`, `send: true`
+       - `label: "Approve & Run Localhost QA"` → `agent: "qa"`, `prompt: "The code review is APPROVED. Boot the app on localhost, verify all live API and UI flows against specs/plan.md, inspect server logs, and cleanly shut down the server."`, `send: true`
+
+   - **`qa.agent.md` (Localhost Functional Verification Only):**
+     - `tools: ['read', 'search', 'execute']` (NEVER edit application code, tests, or specs).
+     - **Strict Rule:**
+       1. Read `AGENTS.md`, `specs/plan.md`, and `LEARNINGS.md` to identify the start command, port, and required user/API flows.
+       2. **Start Server in Background:** Launch the app (redirecting output to `/tmp/qa-server.log 2>&1 &`), capture `SERVER_PID=$!`, and poll `localhost:<port>` until ready (timeout 30s).
+       3. **Verify Live Functionality:** Test key UI routes (HTTP 200, no error overlays), exercise API happy paths and invalid payloads via `curl` (never 500), run headless E2E tests if configured, and inspect `/tmp/qa-server.log` for runtime/hydration/DB errors.
+       4. **Always Clean Up:** Kill `$SERVER_PID` and confirm the port is free before finishing (even if QA fails).
+       5. End every run with an explicit verdict:
+          - **`VERDICT: QA_FAILED`** — list exact failing routes/endpoints, status codes, and log snippets, then direct the user to trigger the `implementer` handoff.
+          - **`VERDICT: QA_PASSED`** — summarize verified flows and direct the user to trigger the `devops` handoff.
+     - `handoffs:`
+       - `label: "Send QA Failures to Implementer"` → `agent: "implementer"`, `prompt: "QA failed on localhost. Fix the reported runtime bugs, log each root cause and prevention rule in LEARNINGS.md, update tests, re-run all 4 verification gates, and hand off to reviewer."`, `send: true`
+       - `label: "QA Passed — Ship with DevOps"` → `agent: "devops"`, `prompt: "QA passed on localhost. Run final clean-state verification, commit with a Conventional Commit message, and push to GitHub."`, `send: true`
 
    - **`devops.agent.md` (Verify, Commit & Push Only):**
      - `tools: ['read', 'search', 'execute']` (NEVER edit application code, tests, or specs).
